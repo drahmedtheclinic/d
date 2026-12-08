@@ -1,3 +1,6 @@
+import { AgeFields } from './AgeFields';
+import { VisitTypeFields } from './VisitTypeFields';
+import { VisitType } from '../types';
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -26,6 +29,7 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
   // Demographics (matching paper header)
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
+  const [visitTypes, setVisitTypes] = useState<VisitType[]>([]);
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [code, setCode] = useState<number | null>(null);
@@ -82,6 +86,7 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
           code,
           name: name.trim(),
           age: age.trim(),
+          visitTypes,
           address: address.trim(),
           phone: phone.trim(),
           co: co.trim(),
@@ -98,6 +103,7 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
       // Reset form
       setName('');
       setAge('');
+      setVisitTypes([]);
       setPhone('');
       setAddress('');
       setCo('');
@@ -186,21 +192,15 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
               {/* Row 2: السن : & العنوان : & ت : */}
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center pt-1">
                 {/* السن : */}
-                <div className="sm:col-span-3 flex items-center gap-2">
+                <div className="sm:col-span-5 flex items-center gap-2">
                   <label className="font-bold text-sm text-stone-900 shrink-0 font-serif">
                     {t("السن :")}
                   </label>
-                  <input
-                    type="text"
-                    value={age}
-                    onChange={(e) => setAge(e.target.value)}
-                    placeholder={t("مثال: 34 سنة")}
-                    className="w-full px-2 py-1 border-b-2 border-stone-400 focus:border-stone-900 focus:outline-none text-sm bg-stone-50/50"
-                  />
+                  <AgeFields value={age} onChange={setAge} />
                 </div>
 
                 {/* العنوان : */}
-                <div className="sm:col-span-5 flex items-center gap-2">
+                <div className="sm:col-span-4 flex items-center gap-2">
                   <label className="font-bold text-sm text-stone-900 shrink-0 font-serif">
                     {t("العنوان :")}
                   </label>
@@ -214,7 +214,7 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
                 </div>
 
                 {/* ت : */}
-                <div className="sm:col-span-4 flex items-center gap-2">
+                <div className="sm:col-span-3 flex items-center gap-2">
                   <label className="font-bold text-sm text-stone-900 shrink-0 font-serif">
                     {t("ت :")}
                   </label>
@@ -230,6 +230,8 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
                 </div>
               </div>
             </div>
+
+            <VisitTypeFields value={visitTypes} onChange={setVisitTypes} />
 
             {/* CLINICAL FIELDS (As shown in the paper photo) */}
             <div className="space-y-4 pt-1">

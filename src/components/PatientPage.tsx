@@ -1,3 +1,6 @@
+import { AgeFields } from './AgeFields';
+import { VisitTypeFields, visitTypeLabel } from './VisitTypeFields';
+import { VisitType } from '../types';
 import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -53,6 +56,7 @@ export const PatientPage: React.FC<PatientPageProps> = ({
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
+  const [visitTypes, setVisitTypes] = useState<VisitType[]>([]);
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
 
@@ -71,6 +75,7 @@ export const PatientPage: React.FC<PatientPageProps> = ({
     return new Date().toISOString().split('T')[0];
   });
   const [followupNotes, setFollowupNotes] = useState('');
+  const [followupVisitTypes, setFollowupVisitTypes] = useState<VisitType[]>([]);
   const [savingFollowup, setSavingFollowup] = useState(false);
 
   // Prescription Print Modal
@@ -89,6 +94,7 @@ export const PatientPage: React.FC<PatientPageProps> = ({
         setCode(data.code !== undefined && data.code !== null ? String(data.code) : '');
         setName(data.name || '');
         setAge(data.age || '');
+        setVisitTypes(data.visitTypes || []);
         setPhone(data.phone || '');
         setAddress(data.address || '');
 
@@ -146,6 +152,7 @@ export const PatientPage: React.FC<PatientPageProps> = ({
           code: code.trim() || undefined,
           name: name.trim(),
           age: age.trim(),
+          visitTypes,
           phone: phone.trim(),
           address: address.trim(),
         },
@@ -184,6 +191,7 @@ export const PatientPage: React.FC<PatientPageProps> = ({
           code: code.trim() || undefined,
           name: name.trim(),
           age: age.trim(),
+          visitTypes,
           phone: phone.trim(),
           address: address.trim(),
         },
@@ -204,7 +212,11 @@ export const PatientPage: React.FC<PatientPageProps> = ({
     if (!userProfile) return;
     setSavingStatus(true);
     try {
-      // Save clinical changes
+      // Save demographics and visit type as well as the clinical changes.
+      await updatePatientDemographics(patientId, {
+        code: code.trim() || undefined, name: name.trim(), age: age.trim(),
+        phone: phone.trim(), address: address.trim(), visitTypes,
+      }, userProfile);
       await updatePatientClinical(
         patientId,
         { co, oe, investigation, plan, diagnosis, rx },
@@ -236,11 +248,13 @@ export const PatientPage: React.FC<PatientPageProps> = ({
         {
           date: followupDate,
           notes: followupNotes.trim(),
+          visitTypes: followupVisitTypes,
           status: targetStatus,
         },
         userProfile
       );
       setFollowupNotes('');
+      setFollowupVisitTypes([]);
       setShowAddFollowup(false);
       showToast(
         targetStatus === 'sent_to_doctor'
@@ -411,21 +425,15 @@ export const PatientPage: React.FC<PatientPageProps> = ({
           {/* Row 2: السن : & العنوان : & ت : */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center pt-1">
             {/* السن : */}
-            <div className="sm:col-span-3 flex items-center gap-2">
+            <div className="sm:col-span-5 flex items-center gap-2">
               <label className="font-bold text-sm text-stone-900 shrink-0 font-serif">
                 {t("السن :")}
               </label>
-              <input
-                type="text"
-                value={age}
-                onChange={(e) => setAge(e.target.value)}
-                placeholder={t("مثال: 32 سنة")}
-                className="w-full px-2 py-1 border-b-2 border-stone-400 focus:border-stone-900 focus:outline-none text-sm bg-stone-50/50"
-              />
+              <AgeFields value={age} onChange={setAge} />
             </div>
 
             {/* العنوان : */}
-            <div className="sm:col-span-5 flex items-center gap-2">
+            <div className="sm:col-span-4 flex items-center gap-2">
               <label className="font-bold text-sm text-stone-900 shrink-0 font-serif">
                 {t("العنوان :")}
               </label>
@@ -439,7 +447,7 @@ export const PatientPage: React.FC<PatientPageProps> = ({
             </div>
 
             {/* ت : */}
-            <div className="sm:col-span-4 flex items-center gap-2">
+            <div className="sm:col-span-3 flex items-center gap-2">
               <label className="font-bold text-sm text-stone-900 shrink-0 font-serif">
                 {t("ت :")}
               </label>
@@ -455,6 +463,8 @@ export const PatientPage: React.FC<PatientPageProps> = ({
             </div>
           </div>
         </div>
+
+        <VisitTypeFields value={visitTypes} onChange={setVisitTypes} />
 
         {/* CLINICAL FIELDS (C/O, O/E, Investigation, Diagnosis, R/) */}
         <div className="space-y-4 pt-1">
@@ -616,6 +626,8 @@ export const PatientPage: React.FC<PatientPageProps> = ({
               />
             </div>
 
+            <VisitTypeFields value={followupVisitTypes} onChange={setFollowupVisitTypes} />
+
             <div>
               <label className="block text-xs font-bold text-stone-800 mb-1">
                 {t("ملاحظات المتابعة والكشف:")}
@@ -677,6 +689,7 @@ export const PatientPage: React.FC<PatientPageProps> = ({
                     </span>
                   </div>
                 </div>
+                {!!item.visitTypes?.length && <div className="px-3 pt-2 text-xs font-bold text-teal-800">{visitTypeLabel(item.visitTypes, language)}</div>}
                 <div className="break-words p-3.5 ruled-lines text-sm text-stone-900 whitespace-pre-line leading-relaxed">
                   {item.notes}
                 </div>

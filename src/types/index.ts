@@ -8,6 +8,8 @@ export interface UserProfile {
   createdAt?: any;
 }
 
+export type VisitType = 'examination' | 'return' | 'first_visit' | 'echo' | 'consultation';
+
 export type PatientStatus = 'with_secretary' | 'sent_to_doctor' | 'seen';
 
 export interface Patient {
@@ -16,6 +18,7 @@ export interface Patient {
   name: string;
   name_lower: string;
   age: string;
+  visitTypes?: VisitType[];
   address: string;
   phone: string;
   // Clinical fields
@@ -40,6 +43,7 @@ export interface FollowupVisit {
   patientId: string;
   date: string;
   notes: string;
+  visitTypes?: VisitType[];
   status: 'sent_to_doctor' | 'seen';
   createdBy: string;
   createdByName?: string;

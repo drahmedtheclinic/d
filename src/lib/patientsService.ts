@@ -8,7 +8,7 @@ import {
   runTransaction,
 } from 'firebase/database';
 import { rtdb, handleDatabaseError, OperationType } from './firebase';
-import { Patient, PatientStatus, FollowupVisit, UserProfile } from '../types';
+import { Patient, PatientStatus, FollowupVisit, UserProfile, VisitType } from '../types';
 
 export function normalizeArabic(text: string): string {
   if (!text) return '';
@@ -100,6 +100,7 @@ export async function createPatient(
     code?: number | string;
     name: string;
     age: string;
+    visitTypes?: VisitType[];
     address: string;
     phone: string;
     status: PatientStatus;
@@ -168,6 +169,7 @@ export async function createPatient(
       name: cleanName,
       name_lower: normalizeArabic(cleanName),
       age: patientData.age.trim(),
+      visitTypes: patientData.visitTypes || [],
       address: patientData.address.trim(),
       phone: patientData.phone.trim(),
       co: patientData.co ? patientData.co.trim() : '',
@@ -202,6 +204,7 @@ export async function updatePatientDemographics(
     code?: number | string;
     name: string;
     age: string;
+    visitTypes?: VisitType[];
     address: string;
     phone: string;
   },
@@ -220,6 +223,8 @@ export async function updatePatientDemographics(
     updatedByName: user.name,
     updatedAt: Date.now(),
   };
+
+  if (data.visitTypes !== undefined) payload.visitTypes = data.visitTypes;
 
   let newCodeNum: number | null = null;
   if (data.code !== undefined && data.code !== null && String(data.code).trim() !== '') {
@@ -550,6 +555,7 @@ export async function addFollowupVisit(
     date: string;
     notes: string;
     status: 'sent_to_doctor' | 'seen';
+    visitTypes?: VisitType[];
   },
   user: UserProfile
 ): Promise<string> {
@@ -564,6 +570,7 @@ export async function addFollowupVisit(
       patientId,
       date: data.date,
       notes: data.notes,
+      visitTypes: data.visitTypes || [],
       status: data.status,
       createdBy: user.uid,
       createdByName: user.name,
