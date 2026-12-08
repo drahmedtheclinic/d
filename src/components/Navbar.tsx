@@ -1,3 +1,4 @@
+import { InstallApp } from './InstallApp';
 import React, { useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -113,6 +114,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Languages className="w-4 h-4" />
               <span>{language === 'ar' ? 'English' : 'العربية'}</span>
             </button>
+
+            <InstallApp />
 
             <nav aria-label={t("التنقل الرئيسي")} className="min-w-0 grid grid-cols-2 gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200">
               <button

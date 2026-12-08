@@ -1,3 +1,6 @@
+import { AgeFields } from './AgeFields';
+import { VisitTypeFields } from './VisitTypeFields';
+import { VisitType } from '../types';
 import React, { useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -37,6 +40,7 @@ export const EditPatientModal: React.FC<EditPatientModalProps> = ({
   );
   const [name, setName] = useState(patient.name || '');
   const [age, setAge] = useState(patient.age || '');
+  const [visitTypes, setVisitTypes] = useState<VisitType[]>(patient.visitTypes || []);
   const [phone, setPhone] = useState(patient.phone || '');
   const [address, setAddress] = useState(patient.address || '');
 
@@ -101,6 +105,7 @@ export const EditPatientModal: React.FC<EditPatientModalProps> = ({
           code: cleanCode || undefined,
           name: name.trim(),
           age: age.trim(),
+          visitTypes,
           phone: phone.trim(),
           address: address.trim(),
         },
@@ -216,19 +221,15 @@ export const EditPatientModal: React.FC<EditPatientModalProps> = ({
             </div>
           </div>
 
+          <VisitTypeFields value={visitTypes} onChange={setVisitTypes} />
+
           {/* السن + الهاتف */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-stone-800 mb-1">
                 {t("السن :")}
               </label>
-              <input
-                type="text"
-                value={age}
-                onChange={(e) => setAge(e.target.value)}
-                placeholder={t("مثال: 34 سنة")}
-                className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:bg-white bg-stone-50/50"
-              />
+              <AgeFields value={age} onChange={setAge} />
             </div>
 
             <div>
