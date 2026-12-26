@@ -3,6 +3,13 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 type Language = 'ar' | 'en';
 
 const translations: Record<string, string> = {
+  'تاريخ الاستمارة:': 'Form date:',
+  'يرجى اختيار تاريخ الاستمارة': 'Please select a form date',
+  'سجل تواريخ الاستمارة': 'Form date history',
+  'لا توجد تواريخ مسجلة لهذه الاستمارة بعد': 'No form dates recorded yet',
+  'يُحفظ التاريخ السابق عند تغيير التاريخ وحفظ الاستمارة': 'Previous dates are kept when you change the date and save the form',
+  'تاريخ التسجيل:': 'Recorded on:',
+
   'إغلاق': 'Close', 'إلغاء': 'Cancel', 'حفظ': 'Save', 'حفظ التعديلات': 'Save changes',
   'جاري الحفظ...': 'Saving...', 'جاري البحث...': 'Searching...', 'جاري التحميل...': 'Loading...',
   'تحديث': 'Refresh', 'مسح': 'Clear', 'فتح': 'Open', 'فتح الملف': 'Open record', 'رجوع': 'Back',

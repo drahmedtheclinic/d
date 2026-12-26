@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { Patient, FollowupVisit } from '../types';
 import {
   updatePatientDemographics,
+  savePatientFormDate,
   updatePatientClinical,
   updatePatientStatus,
   addFollowupVisit,
@@ -55,6 +56,7 @@ export const PatientPage: React.FC<PatientPageProps> = ({
   // Demographics state
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
+  const [formDate, setFormDate] = useState('');
   const [age, setAge] = useState('');
   const [visitTypes, setVisitTypes] = useState<VisitType[]>([]);
   const [phone, setPhone] = useState('');
@@ -93,6 +95,7 @@ export const PatientPage: React.FC<PatientPageProps> = ({
         setPatient(data);
         setCode(data.code !== undefined && data.code !== null ? String(data.code) : '');
         setName(data.name || '');
+        setFormDate(data.formDateState?.current || '');
         setAge(data.age || '');
         setVisitTypes(data.visitTypes || []);
         setPhone(data.phone || '');
@@ -131,8 +134,21 @@ export const PatientPage: React.FC<PatientPageProps> = ({
     return () => unsubscribe();
   }, [patientId]);
 
+  const validateFormDate = () => {
+    if (!formDate && patient?.formDateState?.current) {
+      showToast(t('يرجى اختيار تاريخ الاستمارة'), 'error');
+      return false;
+    }
+    return true;
+  };
+
+  const persistFormDate = async () => {
+    if (formDate && userProfile) await savePatientFormDate(patientId, formDate, userProfile);
+  };
+
   // Save All File Edits
   const handleSaveAll = async () => {
+    if (!validateFormDate()) return;
     if (!name.trim()) {
       showToast(t('اسم المريض مطلوب (الإسم /)'), 'error');
       return;
@@ -166,6 +182,7 @@ export const PatientPage: React.FC<PatientPageProps> = ({
         userProfile
       );
 
+      await persistFormDate();
       showToast(t('تم حفظ الاستمارة الطبية بنجاح'), 'success');
       await loadPatient();
     } catch (err: any) {
@@ -181,6 +198,7 @@ export const PatientPage: React.FC<PatientPageProps> = ({
 
   // Status transitions
   const handleSendToDoctor = async () => {
+    if (!validateFormDate()) return;
     if (!userProfile) return;
     setSavingStatus(true);
     try {
@@ -197,6 +215,7 @@ export const PatientPage: React.FC<PatientPageProps> = ({
         },
         userProfile
       );
+      await persistFormDate();
       await updatePatientStatus(patientId, 'sent_to_doctor', userProfile);
       showToast(t('تم إرسال المريض إلى قائمة الانتظار'), 'success');
       await loadPatient();
@@ -209,6 +228,7 @@ export const PatientPage: React.FC<PatientPageProps> = ({
   };
 
   const handleMarkSeen = async () => {
+    if (!validateFormDate()) return;
     if (!userProfile) return;
     setSavingStatus(true);
     try {
@@ -222,6 +242,7 @@ export const PatientPage: React.FC<PatientPageProps> = ({
         { co, oe, investigation, plan, diagnosis, rx },
         userProfile
       );
+      await persistFormDate();
       await updatePatientStatus(patientId, 'seen', userProfile);
       showToast(t('تم الكشف وتسجيل الفحص بنجاح'), 'success');
       await loadPatient();
@@ -392,6 +413,13 @@ export const PatientPage: React.FC<PatientPageProps> = ({
         
         {/* HEADER SECTION MATCHING THE PHOTO */}
         <div className="border-b-2 border-stone-800 pb-3 space-y-3">
+          <div>
+            <label className="flex flex-wrap items-center gap-2 text-sm font-bold text-stone-900">
+              {t('تاريخ الاستمارة:')}
+              <input type="date" value={formDate} onChange={e => setFormDate(e.target.value)} className="rounded border border-stone-300 px-2 py-1 text-sm font-normal" />
+            </label>
+            <p className="mt-1 text-xs text-stone-500">{t('يُحفظ التاريخ السابق عند تغيير التاريخ وحفظ الاستمارة')}</p>
+          </div>
           {/* Row 1: الإسم / & الرقم : */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
             <div className="sm:col-span-2 flex items-center gap-2">
@@ -575,6 +603,21 @@ export const PatientPage: React.FC<PatientPageProps> = ({
           </button>
         </div>
       </div>
+
+      <section className="rounded-xl border border-stone-200 bg-white p-4 sm:p-5 shadow-sm" aria-labelledby="form-date-history">
+        <h2 id="form-date-history" className="text-sm font-bold text-stone-900">{t('سجل تواريخ الاستمارة')}</h2>
+        {patient.formDateState?.history && Object.keys(patient.formDateState.history).length ? (
+          <ul className="mt-3 space-y-2">
+            {Object.entries(patient.formDateState.history).sort((a, b) => b[1].recordedAt - a[1].recordedAt).map(([id, entry]) => (
+              <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-stone-50 px-3 py-2 text-sm">
+                <span className="font-bold text-teal-800" dir="ltr">{entry.date}</span>
+                <span className="text-xs text-stone-500">{t('تاريخ التسجيل:')} {new Date(entry.recordedAt).toLocaleString(language === 'ar' ? 'ar-EG' : 'en-GB')}</span>
+                {entry.recordedByName && <span className="text-xs text-stone-500">{t('بواسطة:')} {entry.recordedByName}</span>}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-2 text-sm text-stone-500">{t('لا توجد تواريخ مسجلة لهذه الاستمارة بعد')}</p>}
+      </section>
 
       {/* ============================================================== */}
       {/* SHEET 2: FOLLOW-UP VISITS PAPER SHEET (EXACTLY MATCHING PHOTO 1) */}
