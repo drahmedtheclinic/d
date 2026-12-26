@@ -99,6 +99,7 @@ export async function createPatient(
   patientData: {
     code?: number | string;
     name: string;
+    formDate: string;
     age: string;
     visitTypes?: VisitType[];
     address: string;
@@ -168,6 +169,10 @@ export async function createPatient(
       code_str: String(cleanCodeNum),
       name: cleanName,
       name_lower: normalizeArabic(cleanName),
+      formDateState: {
+        current: patientData.formDate,
+        history: { initial: { date: patientData.formDate, recordedAt: now, recordedByName: user.name } },
+      },
       age: patientData.age.trim(),
       visitTypes: patientData.visitTypes || [],
       address: patientData.address.trim(),
@@ -191,6 +196,22 @@ export async function createPatient(
     return patientId;
   } catch (error) {
     handleDatabaseError(error, OperationType.CREATE, 'patients');
+  }
+}
+
+/** Save the form date and append its history atomically, without overwriting older dates. */
+export async function savePatientFormDate(patientId: string, date: string, user: UserProfile): Promise<void> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid form date');
+  const stateRef = ref(rtdb, `patients/${patientId}/formDateState`);
+  const entryId = push(ref(rtdb, `patients/${patientId}/formDateState/history`)).key!;
+  const entry = { date, recordedAt: Date.now(), recordedByName: user.name };
+  try {
+    await runTransaction(stateRef, current => {
+      if (current?.current === date) return current;
+      return { current: date, history: { ...(current?.history || {}), [entryId]: entry } };
+    });
+  } catch (error) {
+    handleDatabaseError(error, OperationType.UPDATE, `patients/${patientId}/formDateState`);
   }
 }
 

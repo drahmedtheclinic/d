@@ -1,3 +1,4 @@
+import { todayLocal } from '../lib/formDate';
 import { AgeFields } from './AgeFields';
 import { VisitTypeFields } from './VisitTypeFields';
 import { VisitType } from '../types';
@@ -28,6 +29,7 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
 
   // Demographics (matching paper header)
   const [name, setName] = useState('');
+  const [formDate, setFormDate] = useState(todayLocal);
   const [age, setAge] = useState('');
   const [visitTypes, setVisitTypes] = useState<VisitType[]>([]);
   const [phone, setPhone] = useState('');
@@ -49,6 +51,7 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
     if (!isOpen) return;
     let cancelled = false;
     setCode(null);
+    setFormDate(todayLocal());
     getNextPatientCode()
       .then((nextCode) => {
         if (!cancelled) setCode(nextCode);
@@ -65,6 +68,10 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
   const handleSubmit = async (targetStatus: PatientStatus) => {
     setErrorMsg('');
 
+    if (!formDate) {
+      setErrorMsg(t('يرجى اختيار تاريخ الاستمارة'));
+      return;
+    }
     if (!name.trim()) {
       setErrorMsg(t('اسم المريض مطلوب (الإسم /)'));
       return;
@@ -84,6 +91,7 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
       const patientId = await createPatient(
         {
           code,
+          formDate,
           name: name.trim(),
           age: age.trim(),
           visitTypes,
@@ -161,6 +169,10 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
             
             {/* PAPER HEADER SECTION */}
             <div className="border-b-2 border-stone-800 pb-3 space-y-3">
+              <label className="flex flex-wrap items-center gap-2 text-sm font-bold text-stone-900">
+                {t('تاريخ الاستمارة:')}
+                <input type="date" required value={formDate} onChange={e => setFormDate(e.target.value)} className="rounded border border-stone-300 px-2 py-1 text-sm font-normal" />
+              </label>
               {/* Row 1: الإسم / & الرقم : */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
                 <div className="sm:col-span-2 flex items-center gap-2">
